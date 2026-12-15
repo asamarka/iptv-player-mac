@@ -21,6 +21,11 @@ jobs:
       - run: swift --version
       - run: swift test
       - run: ./scripts/build-app.sh
+      - name: Check the app runs on Intel and Apple silicon
+        run: |
+          archs="$(lipo -archs "build/IPTV Player.app/Contents/MacOS/IPTVPlayer")"
+          echo "$archs"
+          [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
       - name: Zip app
         run: cd build && ditto -c -k --keepParent "IPTV Player.app" IPTV-Player-macOS.zip
       - uses: actions/upload-artifact@v4

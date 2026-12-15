@@ -37,6 +37,8 @@ You need **macOS 14 (Sonoma) or newer** and either Xcode 15+ or just the Command
    cd iptv-mac
    ./scripts/build-app.sh
    ```
+   With Xcode installed this makes a universal app (Intel and Apple silicon). With only the Command
+   Line Tools, run `UNIVERSAL=0 ./scripts/build-app.sh` to build for your own Mac's chip.
 3. Open it: `open "build/IPTV Player.app"`, or copy it to Applications:
    `cp -R "build/IPTV Player.app" /Applications/`
 
