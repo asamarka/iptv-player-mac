@@ -26,9 +26,29 @@ jobs:
           archs="$(lipo -archs "build/IPTV Player.app/Contents/MacOS/IPTVPlayer")"
           echo "$archs"
           [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
-      - name: Zip app
-        run: cd build && ditto -c -k --keepParent "IPTV Player.app" IPTV-Player-macOS.zip
+      - name: Make Apple silicon and Intel versions
+        run: |
+          cd build
+          for arch in arm64 x86_64; do
+            mkdir -p "$arch"
+            cp -R "IPTV Player.app" "$arch/"
+            bin="$arch/IPTV Player.app/Contents/MacOS/IPTVPlayer"
+            lipo "$bin" -thin "$arch" -output "$bin.thin" && mv "$bin.thin" "$bin"
+            codesign --force --deep --sign - "$arch/IPTV Player.app"
+            echo "$arch: $(lipo -archs "$bin")"
+          done
+          ditto -c -k --keepParent "IPTV Player.app" IPTV-Player-macOS-Universal.zip
+          (cd arm64 && ditto -c -k --keepParent "IPTV Player.app" ../IPTV-Player-macOS-AppleSilicon.zip)
+          (cd x86_64 && ditto -c -k --keepParent "IPTV Player.app" ../IPTV-Player-macOS-Intel.zip)
       - uses: actions/upload-artifact@v4
         with:
-          name: IPTV-Player-macOS
-          path: build/IPTV-Player-macOS.zip
+          name: IPTV-Player-macOS-AppleSilicon
+          path: build/IPTV-Player-macOS-AppleSilicon.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPTV-Player-macOS-Intel
+          path: build/IPTV-Player-macOS-Intel.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPTV-Player-macOS-Universal
+          path: build/IPTV-Player-macOS-Universal.zip
