@@ -59,6 +59,42 @@ The app uses Apple's built-in player, so it plays what macOS plays: **HLS (`.m3u
 It can't play MPEG-DASH (`.mpd`), raw MPEG-TS (`.ts`), MKV or FLV streams; the player says so when it
 hits one. Most public and provider playlists use HLS.
 
+## Add the iptv-org playlist
+
+[iptv-org](https://github.com/iptv-org/iptv) is a free, community-maintained list of publicly available
+channels. Its full playlist URL is:
+
+```
+https://iptv-org.github.io/iptv/index.m3u
+```
+
+**First launch** (the Welcome screen is showing):
+
+1. Click **Try Free Public Channels (iptv-org)**. This fills the **Playlist URL or file** box with the
+   URL above. You can also paste the URL into that box yourself.
+2. Leave **Guide (EPG) URL or file** empty.
+3. Click **Load Channels** (or press Return). The channel list appears once the playlist has loaded.
+
+**Switching to it later** (you already have a playlist):
+
+1. Open **Settings**: press ⌘,, choose **IPTV Player › Settings…** in the menu bar, or click the gear
+   button in the window's toolbar.
+2. Click **Try Free Public Channels (iptv-org)**, or select the **Playlist URL or file** box, delete
+   what's there and paste the URL above.
+3. Clear **Guide (EPG) URL or file** if it still holds your old provider's guide.
+4. Click **Save and Reload** (or press Return). A green **Saved** check appears and the channel list
+   reloads.
+
+Notes:
+
+- The full list has thousands of channels, so the first load can take a little while. After that the
+  app caches it and starts quickly; press ⌘R to fetch the latest version.
+- Channels are grouped in the sidebar by category; use search to find one by name.
+- Some streams are offline or only work in certain countries. Just switch to another channel.
+- For a smaller, faster list use a per-country one, for example
+  `https://iptv-org.github.io/iptv/countries/uk.m3u` (other lists are on the
+  [iptv-org page](https://github.com/iptv-org/iptv#playlists)).
+
 ## Where to get playlists
 
 Use playlists you're entitled to watch: the M3U URL from a paid IPTV/TV provider, your own streams, or
