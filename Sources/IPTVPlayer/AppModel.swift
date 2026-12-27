@@ -33,14 +33,20 @@ final class AppModel {
 
     private(set) var playlist = Playlist()
     private(set) var guide = EPGGuide()
+    private(set) var onNow = OnNowIndex()
     private(set) var isLoadingPlaylist = false
     private(set) var isLoadingGuide = false
     var errorMessage: String?
 
     // MARK: UI state
 
-    var sidebarSelection: SidebarItem? = .all
+    var sidebarSelection: SidebarItem? = .all {
+        didSet { if sidebarSelection != oldValue { onNowSearchText = "" } }
+    }
     var searchText = ""
+    /// Searches the programmes on now, across every channel.
+    var onNowSearchText = ""
+    var isSearchingOnNow: Bool { !onNowSearchText.trimmingCharacters(in: .whitespaces).isEmpty }
     var columnVisibility: NavigationSplitViewVisibility = .all
     var showInfoBar = true
     var selectedChannelID: Channel.ID? {
@@ -64,10 +70,14 @@ final class AppModel {
 
     var visibleChannels: [Channel] {
         let base: [Channel]
-        switch sidebarSelection ?? .all {
-        case .all: base = playlist.channels
-        case .favorites: base = playlist.channels.filter { favorites.contains($0.favoriteKey) }
-        case .group(let g): base = playlist.channels.filter { $0.group == g }
+        if isSearchingOnNow {
+            base = onNow.channels(matching: onNowSearchText, at: now)
+        } else {
+            switch sidebarSelection ?? .all {
+            case .all: base = playlist.channels
+            case .favorites: base = playlist.channels.filter { favorites.contains($0.favoriteKey) }
+            case .group(let g): base = playlist.channels.filter { $0.group == g }
+            }
         }
         let q = searchText.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return base }
@@ -115,6 +125,9 @@ final class AppModel {
                 throw LoadError("No channels found. Is this an M3U playlist?")
             }
             playlist = parsed
+            // Channel ids can change with the playlist, so rematch the guide we already have.
+            let currentGuide = guide
+            onNow = await Task.detached { OnNowIndex(channels: parsed.channels, guide: currentGuide) }.value
             try? FileManager.default.createDirectory(at: Self.cacheURL.deletingLastPathComponent(),
                                                      withIntermediateDirectories: true)
             try? data.write(to: Self.cacheURL)
@@ -139,16 +152,17 @@ final class AppModel {
         let channels = playlist.channels
         do {
             let data = try await Self.load(source)
-            let result = try await Task.detached(priority: .utility) { () throws -> XMLTVParser.Result in
+            (guide, onNow) = try await Task.detached(priority: .utility) { () throws -> (EPGGuide, OnNowIndex) in
                 let xml = Gzip.isGzipped(data) ? try Gzip.decompress(data) : data
                 // Channels without a tvg-id are matched by name, so only pre-filter when every channel has one.
                 let ids: Set<String>? = channels.allSatisfy { $0.tvgId != nil }
                     ? Set(channels.compactMap(\.tvgId)) : nil
                 let now = Date()
-                return try XMLTVParser.parse(data: xml, wantedIds: ids,
-                                             window: now.addingTimeInterval(-3 * 3600)...now.addingTimeInterval(36 * 3600))
+                let guide = EPGGuide(try XMLTVParser.parse(
+                    data: xml, wantedIds: ids,
+                    window: now.addingTimeInterval(-3 * 3600)...now.addingTimeInterval(36 * 3600)))
+                return (guide, OnNowIndex(channels: channels, guide: guide))
             }.value
-            guide = EPGGuide(result)
         } catch {
             if errorMessage == nil { errorMessage = "Couldn't load guide: \(error.localizedDescription)" }
         }
