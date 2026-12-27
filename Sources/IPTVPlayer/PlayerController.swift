@@ -37,7 +37,7 @@ final class PlayerController {
 
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             guard item.status == .failed else { return }
-            let message = Self.describe(item.error, url: channel.url)
+            let message = PlaybackError.message(for: item.error, url: channel.url)
             Task { @MainActor in self?.errorMessage = message }
         }
         if let failObserver { NotificationCenter.default.removeObserver(failObserver) }
@@ -45,7 +45,7 @@ final class PlayerController {
             forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
         ) { [weak self] note in
             let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
-            let message = Self.describe(error, url: channel.url)
+            let message = PlaybackError.message(for: error, url: channel.url)
             Task { @MainActor in self?.errorMessage = message }
         }
 
@@ -56,14 +56,5 @@ final class PlayerController {
     func stop() {
         player.pause()
         player.replaceCurrentItem(with: nil)
-    }
-
-    private nonisolated static func describe(_ error: Error?, url: String) -> String {
-        let path = url.split(separator: "?").first.map(String.init)?.lowercased() ?? ""
-        if [".ts", ".mkv", ".flv", ".mpd"].contains(where: { path.hasSuffix($0) }) {
-            return "macOS's built-in player can't play this stream format (MPEG-DASH, raw MPEG-TS, MKV or FLV). HLS (.m3u8) and MP4 streams work."
-        }
-        let detail = error?.localizedDescription ?? "Unknown error"
-        return "Can't play this channel: \(detail). It may be offline or blocked in your region."
     }
 }

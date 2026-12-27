@@ -26,6 +26,8 @@ jobs:
           archs="$(lipo -archs "build/IPTV Player.app/Contents/MacOS/IPTVPlayer")"
           echo "$archs"
           [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
+      - name: Check plain http:// streams play with the app's settings
+        run: ./scripts/test-http-playback.sh "build/IPTV Player.app/Contents/Info.plist"
       - name: Make Apple silicon and Intel versions
         run: |
           cd build
