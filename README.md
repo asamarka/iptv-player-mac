@@ -9,6 +9,7 @@ and Apple's AVKit player. It doesn't include any channels.
 - Load an **M3U / M3U8 playlist** from a URL or a file on your Mac
 - Optional **XMLTV guide** (`.xml` or `.xml.gz`) from a URL or file; picked up automatically if the playlist names one (`url-tvg`)
 - **Sidebar of groups**, **Favorites**, and **search**
+- **Search what's on now** by show title or description, across all channels (needs a guide)
 - **Now / next** programme with progress in the channel list and under the player
 - **HLS** playback with native controls, **full screen** and **Picture in Picture**
 - Per-channel **User-Agent / Referer** from `#EXTVLCOPT` lines

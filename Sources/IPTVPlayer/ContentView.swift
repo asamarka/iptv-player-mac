@@ -73,6 +73,10 @@ private struct ChannelList: View {
         @Bindable var model = model
         let channels = model.visibleChannels
         VStack(spacing: 0) {
+            if model.hasPlaylist {
+                OnNowSearchField(text: $model.onNowSearchText)
+                    .padding(8)
+            }
             if let error = model.errorMessage {
                 Text(error)
                     .font(.callout)
@@ -111,10 +115,11 @@ private struct ChannelList: View {
     }
 
     private var title: String {
+        if model.isSearchingOnNow { return "On Now" }
         switch model.sidebarSelection ?? .all {
-        case .all: "All Channels"
-        case .favorites: "Favorites"
-        case .group(let g): g
+        case .all: return "All Channels"
+        case .favorites: return "Favorites"
+        case .group(let g): return g
         }
     }
 
@@ -122,6 +127,22 @@ private struct ChannelList: View {
         if !model.hasPlaylist {
             ContentUnavailableView("No playlist yet", systemImage: "list.bullet.rectangle",
                                    description: Text("Add a playlist to see channels."))
+        } else if model.isSearchingOnNow, model.onNow.isEmpty {
+            if model.isLoadingGuide {
+                ContentUnavailableView("Loading the TV guide…", systemImage: "clock",
+                                       description: Text("Results will appear when it's ready."))
+            } else {
+                ContentUnavailableView {
+                    Label("No TV guide", systemImage: "calendar.badge.exclamationmark")
+                } description: {
+                    Text("Searching what's on now needs a guide (XMLTV) that covers your channels, and none is loaded. You can add a guide link in Settings.")
+                } actions: {
+                    SettingsLink { Text("Open Settings") }
+                }
+            }
+        } else if model.isSearchingOnNow {
+            ContentUnavailableView("Nothing on now matches", systemImage: "magnifyingglass",
+                                   description: Text("Only channels covered by your TV guide are searched."))
         } else if !model.searchText.isEmpty {
             ContentUnavailableView.search(text: model.searchText)
         } else if model.sidebarSelection == .favorites {
@@ -130,6 +151,29 @@ private struct ChannelList: View {
         } else {
             ContentUnavailableView("No channels", systemImage: "tv.slash")
         }
+    }
+}
+
+private struct OnNowSearchField: View {
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Search what's on now", text: $text)
+                .textFieldStyle(.plain)
+                .onExitCommand { text = "" }
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Clear")
+                    .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 7))
     }
 }
 
