@@ -27,7 +27,7 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <!-- Many IPTV playlists and streams are served over plain HTTP.
-         Keep NSAllowsArbitraryLoads on its own: macOS ignores it if NSAllowsArbitraryLoadsForMedia,
+         Keep NSAllowsArbitraryLoads on its own: Apple documents that it is ignored if NSAllowsArbitraryLoadsForMedia,
          NSAllowsArbitraryLoadsInWebContent or NSAllowsLocalNetworking is also present. -->
     <key>NSAppTransportSecurity</key>
     <dict>
